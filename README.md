@@ -17,24 +17,28 @@ Modern, güvenli ve kullanıcı dostu bir kreş yönetim platformu. Eğitimciler
 ## ✨ Özellikler
 
 ### 👩‍🏫 Eğitimci Paneli
+
 - **Sınıf Yönetimi**: Atanmış sınıfları görüntüleme ve yönetme
 - **Öğrenci Takibi**: Öğrenci listesi ve detaylı bilgiler
 - **Rapor Yazma**: Öğrenciler için gelişim raporları oluşturma
 - **İstatistikler**: Sınıf ve öğrenci sayısı, son rapor bilgileri
 
 ### 👨‍👩‍👧 Veli Paneli
+
 - **Çocuk Bilgileri**: Öğrenci bilgileri, sınıf ve yaş bilgisi
 - **Raporları Görüntüleme**: Öğretmen raporlarını okuma ve detaylı inceleme
 - **Öğretmen İletişimi**: Öğretmen listesi ve iletişim bilgileri
 - **Gelişim Takibi**: Çocuğun akademik ve sosyal gelişimini izleme
 
 ### 🔐 Güvenlik
+
 - **Rol Tabanlı Erişim**: Eğitimci ve Veli rolleri
 - **Veri Gizliliği**: Her veli sadece kendi çocuğunu görebilir
 - **TCKN Desteği**: Öğrenci ve veli kimlik doğrulama
 - **Anne/Baba Rol Sistemi**: Her öğrenci için maksimum 2 veli (anne + baba)
 
 ### 📊 Veri Yönetimi
+
 - **Sınıf Organizasyonu**: Şube, dönem ve seviye bazlı sınıf yönetimi
 - **Öğrenci-Eğitimci İlişkileri**: Esnek atama sistemi
 - **Rapor Sistemi**: Medya desteği ile zengin içerik
@@ -43,17 +47,20 @@ Modern, güvenli ve kullanıcı dostu bir kreş yönetim platformu. Eğitimciler
 ## 🛠 Teknolojiler
 
 ### Backend
+
 - **NestJS** - Node.js framework
 - **PostgreSQL** - İlişkisel veritabanı
 - **Prisma ORM** - Type-safe veritabanı client
 - **TypeScript** - Tip güvenliği
 
 ### Frontend (Mobile)
+
 - **React Native** - Cross-platform mobil uygulama
 - **Expo** - React Native geliştirme platformu
 - **TypeScript** - Tip güvenliği
 
 ### Altyapı
+
 - **Monorepo** - Tek repo, çoklu paket yapısı
 - **REST API** - RESTful API mimarisi
 - **JWT** - Token tabanlı kimlik doğrulama (hazır)
@@ -122,6 +129,7 @@ npx ts-node prisma/seed.ts
 ### 5. Uygulamayı Başlatın
 
 **Terminal 1 - Backend API:**
+
 ```bash
 cd apps/api
 npm run start:dev
@@ -129,6 +137,7 @@ npm run start:dev
 ```
 
 **Terminal 2 - Mobile App:**
+
 ```bash
 cd apps/mobile
 npx expo start --ios
@@ -140,6 +149,7 @@ npx expo start --ios
 ### Test Hesapları
 
 #### Eğitimci Hesapları
+
 ```
 Email: ayse.yilmaz@kres.com (Sınıf Öğretmeni - Papatya-A)
 Email: mehmet.demir@kres.com (Müzik - Papatya-A)
@@ -151,6 +161,7 @@ Email: ahmet.aydin@kres.com (Drama - Lale-B)
 ```
 
 #### Veli Hesapları
+
 ```
 Email: anne1@email.com (Ali Yılmaz'ın annesi)
 Email: anne2@email.com (Ayşe Yılmaz'ın annesi)
@@ -249,21 +260,25 @@ GET  /veli-ogrenci/ogrenci/:ogrenciTc  # Öğrencinin velileri
 ## 📸 Ekran Görüntüleri
 
 ### Onboarding
+
 - 3 sayfalık tanıtım ekranı
 - Sol/sağ tap ile geçiş
 - Full-screen görseller
 
 ### Giriş Ekranı
+
 - Veli / Eğitimci seçimi
 - Email ve şifre ile giriş
 - Veli için kayıt seçeneği
 
 ### Eğitimci Dashboard
+
 - 📊 Genel bakış: Sınıf ve öğrenci istatistikleri
 - 📚 Sınıflar: Atanmış sınıflar ve mevcutları
 - 👶 Öğrenciler: Öğrenci listesi ve rapor yazma
 
 ### Veli Dashboard
+
 - 👦 Öğrenci kartı: Ad, sınıf, yaş bilgileri
 - 📝 Raporlar: Öğretmen raporları ve detayları
 - 👩‍🏫 Öğretmenler: İletişim bilgileri
