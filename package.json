@@ -1,0 +1,25 @@
+{
+  "name": "kres-app",
+  "version": "1.0.0",
+  "description": "Kres App - Monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:mobile\"",
+    "dev:api": "cd apps/api && npm run start:dev",
+    "dev:mobile": "cd apps/mobile && npm start",
+    "build": "npm run build:api && npm run build:mobile",
+    "build:api": "cd apps/api && npm run build",
+    "build:mobile": "cd apps/mobile && npm run build",
+    "install:all": "npm install && cd apps/api && npm install && cd ../mobile && npm install && cd ../../packages/shared && npm install",
+    "docker:up": "docker compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "db:setup": "cd apps/api && npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

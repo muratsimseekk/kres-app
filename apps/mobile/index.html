@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kres App - Eğitim Yönetim Sistemi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #6200ea 0%, #8800ff 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        
+        .container {
+            text-align: center;
+            max-width: 500px;
+            padding: 40px 20px;
+        }
+        
+        .logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 20px;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+        
+        .description {
+            font-size: 16px;
+            line-height: 1.6;
+            opacity: 0.8;
+            margin-bottom: 40px;
+        }
+        
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+        
+        .slider {
+            display: flex;
+            width: 400%;
+            height: 100%;
+            transition: transform 0.5s ease-in-out;
+        }
+        
+        .slide {
+            width: 25%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            margin-right: 10px;
+        }
+        
+        .slide:last-child {
+            margin-right: 0;
+        }
+        
+        .slide-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .slide-content {
+            font-size: 14px;
+            opacity: 0.9;
+            text-align: center;
+            line-height: 1.4;
+        }
+        
+        .slider-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .dot.active {
+            background: white;
+        }
+        
+        .status {
+            background: rgba(0, 255, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            display: inline-block;
+        }
+        
+        .buttons {
+            margin-top: 30px;
+        }
+        
+        .btn {
+            background: white;
+            color: #6200ea;
+            padding: 12px 30px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: bold;
+            margin: 0 10px;
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🎓</div>
+        <h1>Kres App</h1>
+        <div class="subtitle">Eğitim Yönetim Sistemi</div>
+        <div class="description">
+            Öğrenci, veli ve öğretmenler için modern eğitim yönetim platformu. 
+            Tüm eğitim süreçlerinizi tek platformda yönetin.
+        </div>
+        
+        <div class="slider-container" onclick="nextSlide()">
+            <div class="slider" id="slider">
+                <div class="slide">
+                    <div class="slide-title">✅ Gerçek Zamanlı İletişim</div>
+                    <div class="slide-content">Öğretmenler ve veliler arasında anında mesajlaşma. Öğrenci gelişimi hakkında kesintisiz bilgi alışverişi.</div>
+                </div>
+                <div class="slide">
+                    <div class="slide-title">✅ Detaylı Raporlama</div>
+                    <div class="slide-content">Öğrenci performansını grafiklerle takip edin. Gelişim sürecini detaylı raporlarla analiz edin.</div>
+                </div>
+                <div class="slide">
+                    <div class="slide-title">✅ Akademik Takip</div>
+                    <div class="slide-content">Ders programları, ödevler ve sınav sonuçları. Tüm akademik süreçleri tek platformda yönetin.</div>
+                </div>
+                <div class="slide">
+                    <div class="slide-title">✅ Güvenli Veri Yönetimi</div>
+                    <div class="slide-content">Şifreli veri saklama ve güvenli iletişim. Öğrenci bilgileri en yüksek güvenlik standartlarında korunur.</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="slider-dots">
+            <div class="dot active" onclick="goToSlide(0)"></div>
+            <div class="dot" onclick="goToSlide(1)"></div>
+            <div class="dot" onclick="goToSlide(2)"></div>
+            <div class="dot" onclick="goToSlide(3)"></div>
+        </div>
+        
+        <div class="status">🚀 Uygulama Başarıyla Çalışıyor!</div>
+        
+        <div class="buttons">
+            <a href="#" class="btn">Mobil Uygulamayı İndir</a>
+            <a href="#" class="btn btn-secondary">Demo Görüntüle</a>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const totalSlides = 4;
+        let autoSlideInterval;
+
+        function updateSlider() {
+            const slider = document.getElementById('slider');
+            const dots = document.querySelectorAll('.dot');
+            
+            // Slider pozisyonunu güncelle
+            slider.style.transform = `translateX(-${currentSlide * 25}%)`;
+            
+            // Dots'ları güncelle
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % totalSlides;
+            updateSlider();
+        }
+
+        function goToSlide(slideIndex) {
+            currentSlide = slideIndex;
+            updateSlider();
+            resetAutoSlide();
+        }
+
+        function startAutoSlide() {
+            autoSlideInterval = setInterval(nextSlide, 10000); // 10 saniye
+        }
+
+        function resetAutoSlide() {
+            clearInterval(autoSlideInterval);
+            startAutoSlide();
+        }
+
+        // Sayfa yüklendiğinde otomatik slider'ı başlat
+        document.addEventListener('DOMContentLoaded', function() {
+            startAutoSlide();
+        });
+
+        // Sayfa görünürlüğü değiştiğinde slider'ı kontrol et
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                clearInterval(autoSlideInterval);
+            } else {
+                startAutoSlide();
+            }
+        });
+    </script>
+</body>
+</html>

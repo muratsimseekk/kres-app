@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VeliRol { 
+  MOTHER 
+  FATHER 
+}
+
+model Sinif {
+  id           String   @id @default(cuid())
+  ad           String
+  sube         String    // şube/harf
+  donem        String?   // 2025-2026 gibi
+  seviye       String?   // Ana sınıfı / 1 / 2 ...
+  kapasite     Int?
+  oda          String?
+  createdAt    DateTime  @default(now())
+
+  Ogrenciler   Ogrenci[]
+  SinifEgitmen SinifEgitmen[]
+}
+
+model Ogrenci {
+  id         String   @id @default(cuid())
+  tcNo       String   @unique
+
+  ad         String
+  soyad      String
+  dogumTarihi DateTime?
+  sinifId    String
+  createdAt  DateTime @default(now())
+
+  Sinif      Sinif    @relation(fields: [sinifId], references: [id])
+  VeliBag    VeliOgrenci[]   // max 2 kayıt (MOTHER/FATHER)
+  OgrenciEgt OgrenciEgitmen[] // opsiyonel birebir atama
+  Raporlar   Rapor[]
+}
+
+model Egitimci {
+  id         String   @id @default(cuid())
+  tcNo       String   @unique
+  ad         String
+  soyad      String
+  brans      String?   // örn. Müzik, İngilizce, Beden, Sınıf Öğretmeni
+  email      String?   @unique
+  phone      String?
+  createdAt  DateTime @default(now())
+
+  SinifAtama SinifEgitmen[]
+  OgrenciAtama OgrenciEgitmen[]
+  Raporlar   Rapor[]
+}
+
+model Veli {
+  id         String   @id @default(cuid())
+  tcNo       String   @unique
+  ad         String
+  soyad      String
+  email      String?  @unique
+  phone      String?
+  createdAt  DateTime @default(now())
+
+  VeliBag    VeliOgrenci? // 1 veli -> yalnızca 1 öğrenci
+}
+
+model VeliOgrenci {
+  // 1 veli yalnızca 1 öğrenciye bağlanabilir:
+  veliId     String @unique
+  ogrenciId  String
+  rol        VeliRol
+
+  Veli       Veli    @relation(fields: [veliId], references: [id])
+  Ogrenci    Ogrenci @relation(fields: [ogrenciId], references: [id])
+
+  @@id([veliId, ogrenciId])
+  // Öğrenci başına "rol" benzersiz: anne + baba = en fazla 2 kayıt
+  @@unique([ogrenciId, rol])
+}
+
+model SinifEgitmen {
+  sinifId    String
+  egitimciId String
+
+  Sinif      Sinif     @relation(fields: [sinifId], references: [id])
+  Egitimci   Egitimci  @relation(fields: [egitimciId], references: [id])
+
+  @@id([sinifId, egitimciId])
+}
+
+model OgrenciEgitmen {
+  ogrenciId  String
+  egitimciId String
+
+  Ogrenci    Ogrenci   @relation(fields: [ogrenciId], references: [id])
+  Egitimci   Egitimci  @relation(fields: [egitimciId], references: [id])
+
+  @@id([ogrenciId, egitimciId])
+}
+
+model Rapor {
+  id         String   @id @default(cuid())
+  ogrenciId  String
+  egitimciId String?
+  baslik     String
+  icerik     String
+  mediaUrls  Json?
+  createdAt  DateTime @default(now())
+
+  Ogrenci    Ogrenci   @relation(fields: [ogrenciId], references: [id])
+  Egitimci   Egitimci? @relation(fields: [egitimciId], references: [id])
+}
