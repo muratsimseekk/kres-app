@@ -1,0 +1,149 @@
+name: Test CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: kres
+          POSTGRES_PASSWORD: krespass
+          POSTGRES_DB: kresdb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd apps/api
+          npm ci
+
+      - name: Create .env.test file
+        run: |
+          cd apps/api
+          cat > .env.test << EOF
+          DATABASE_URL="postgresql://kres:krespass@localhost:5432/kresdb_test?schema=public"
+          JWT_ACCESS_SECRET="test_access_secret_key_12345"
+          JWT_REFRESH_SECRET="test_refresh_secret_key_12345"
+          FIELD_ENC_KEY="32_byte_key_for_tests_1234567890__"
+          TCKN_SALT="test_salt_for_hashing"
+          NODE_ENV="test"
+          PORT=3001
+          EOF
+
+      - name: Generate Prisma Client
+        run: |
+          cd apps/api
+          npx prisma generate
+
+      - name: Run Prisma Migrations
+        run: |
+          cd apps/api
+          npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://kres:krespass@localhost:5432/kresdb_test?schema=public
+
+      - name: Run Unit Tests
+        run: |
+          cd apps/api
+          npm run test
+        env:
+          DATABASE_URL: postgresql://kres:krespass@localhost:5432/kresdb_test?schema=public
+
+      - name: Run E2E Tests
+        run: |
+          cd apps/api
+          npm run test:e2e
+        env:
+          DATABASE_URL: postgresql://kres:krespass@localhost:5432/kresdb_test?schema=public
+
+      - name: Generate Coverage Report
+        run: |
+          cd apps/api
+          npm run test:cov
+        env:
+          DATABASE_URL: postgresql://kres:krespass@localhost:5432/kresdb_test?schema=public
+
+      - name: Upload Coverage to Codecov (Optional)
+        uses: codecov/codecov-action@v3
+        if: matrix.node-version == '20.x'
+        with:
+          files: ./apps/api/coverage/lcov.info
+          flags: api
+          name: kres-app-api
+          fail_ci_if_error: false
+
+      - name: Archive test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: test-results-${{ matrix.node-version }}
+          path: |
+            apps/api/coverage/
+            apps/api/test-results/
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd apps/api
+          npm ci
+
+      - name: Run ESLint
+        run: |
+          cd apps/api
+          npm run lint || true
+
+      - name: Check TypeScript
+        run: |
+          cd apps/api
+          npx tsc --noEmit || true

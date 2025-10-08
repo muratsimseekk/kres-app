@@ -41,4 +41,16 @@ export const authApi = {
     const response = await apiClient.post('/auth/refresh', { refreshToken });
     return response.data;
   },
+
+  // Veli girişi için email ile veli bulma
+  findVeliByEmail: async (email: string) => {
+    const response = await apiClient.get(`/veli/email/${email}`);
+    return response.data;
+  },
+
+  // Eğitimci girişi için email ile eğitimci bulma
+  findEgitimciByEmail: async (email: string) => {
+    const response = await apiClient.get(`/egitimci/email/${email}`);
+    return response.data;
+  },
 };

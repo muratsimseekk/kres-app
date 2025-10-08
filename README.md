@@ -185,6 +185,198 @@ Email: anne40@email.com
 
 **Not:** Her öğrenci için maksimum 2 veli (1 anne + 1 baba) kaydı yapılabilir.
 
+## 🧪 Test
+
+### Test Ortamı Kurulumu
+
+#### 1. Test Veritabanını Hazırlayın
+
+```bash
+cd apps/api
+
+# .env.test dosyasını oluşturun (zaten mevcut)
+# PostgreSQL'de test veritabanı oluşturun
+createdb kresdb_test
+
+# Test migration'larını çalıştırın
+DATABASE_URL="postgresql://kres:krespass@localhost:5432/kresdb_test" npx prisma migrate deploy
+```
+
+#### 2. Test Komutları
+
+```bash
+cd apps/api
+
+# Unit testler (servis, util testleri)
+npm run test
+
+# Watch mode (geliştirme sırasında)
+npm run test:watch
+
+# Coverage raporu
+npm run test:cov
+
+# E2E testler (HTTP + Socket.IO)
+npm run test:e2e
+
+# Tüm testleri debug mode ile
+npm run test:debug
+```
+
+### Test Kapsamı
+
+#### Unit Testler
+
+- **TCKN Utility** (`src/common/security/tckn.util.spec.ts`)
+  - TCKN validasyonu (10. ve 11. hane kontrolleri)
+  - Hash fonksiyonu (deterministik, unique)
+  - Encryption/Decryption (round-trip, IV randomness)
+
+- **Öğrenci Servisi** (`src/ogrenci/ogrenci.service.spec.ts`)
+  - CRUD operasyonları
+  - Unique constraint (aynı TCKN ile 2. kayıt engellenmeli)
+  - Mock Prisma servisi
+
+- **Veli-Öğrenci Servisi** (`src/veli-ogrenci/veli-ogrenci.service.spec.ts`)
+  - Veli-öğrenci bağlantısı
+  - İş kuralı: Max 2 veli per öğrenci (MOTHER + FATHER)
+  - İş kuralı: 1 veli sadece 1 öğrenciye bağlı
+
+#### E2E Testler
+
+- **Auth** (`test/e2e/auth.e2e-spec.ts`)
+  - Veli kaydı (register)
+  - Login/Logout akışı
+  - JWT access/refresh token
+  - Token doğrulama ve yenileme
+
+- **Teacher Dashboard RBAC** (`test/e2e/teacher-dashboard.e2e-spec.ts`)
+  - TEACHER token ile sınıfları/öğrencileri listeleme (200 ✓)
+  - TEACHER token ile rapor oluşturma (201 ✓)
+  - PARENT token ile erişim denemesi (403 ✗)
+  - Yetkisiz öğrenci için rapor yazma (403 ✗)
+
+- **Parent Dashboard RBAC** (`test/e2e/parent-dashboard.e2e-spec.ts`)
+  - PARENT token ile kendi çocuğunu görme (200 ✓)
+  - PARENT token ile kendi raporlarını görme (200 ✓)
+  - Başka öğrencinin raporuna erişim (403 ✗)
+  - TEACHER token ile erişim denemesi (403 ✗)
+
+- **Reports** (`test/e2e/reports.e2e-spec.ts`)
+  - Rapor oluşturma → DB'de kayıt → Veli listesinde görünme
+  - Raporların tarih sırası (createdAt desc)
+  - Validasyon (boş başlık/içerik)
+  - Güncelleme/Silme (opsiyonel)
+
+- **Socket.IO Realtime** (`test/e2e/socket.e2e-spec.ts`)
+  - JWT token ile WebSocket bağlantısı
+  - Veli odasına otomatik katılım
+  - Öğretmen rapor yazınca → Veli `report:new` eventi alır
+  - Güvenlik: Başka öğrencinin velisi event almamalı
+
+### Coverage Hedefi
+
+```
+statements  : 80%
+branches    : 80%
+functions   : 80%
+lines       : 80%
+```
+
+### CI/CD
+
+GitHub Actions ile otomatik test çalıştırma:
+
+- **Push/PR**: `main` ve `develop` branch'lere push
+- **Matrix**: Node.js 18.x ve 20.x
+- **Services**: PostgreSQL 15 + Redis 7
+- **Adımlar**:
+  1. Checkout
+  2. Setup Node.js + Cache
+  3. Install dependencies
+  4. Prisma generate + migrate
+  5. Unit tests
+  6. E2E tests
+  7. Coverage report
+  8. Upload artifacts
+
+```yaml
+# .github/workflows/test.yml
+# Otomatik test pipeline mevcut
+```
+
+### Test Yazma Rehberi
+
+#### Yeni Unit Test Eklemek
+
+```typescript
+// src/your-module/your-service.spec.ts
+import { Test, TestingModule } from "@nestjs/testing";
+import { YourService } from "./your.service";
+import { PrismaService } from "../prisma/prisma.service";
+
+describe("YourService", () => {
+  let service: YourService;
+  let prisma: PrismaService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        YourService,
+        {
+          provide: PrismaService,
+          useValue: {
+            // Mock Prisma methods
+            yourModel: {
+              findMany: jest.fn(),
+              create: jest.fn(),
+            },
+          },
+        },
+      ],
+    }).compile();
+
+    service = module.get<YourService>(YourService);
+    prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  it("should be defined", () => {
+    expect(service).toBeDefined();
+  });
+});
+```
+
+#### Yeni E2E Test Eklemek
+
+```typescript
+// test/e2e/your-feature.e2e-spec.ts
+import { Test, TestingModule } from "@nestjs/testing";
+import { INestApplication } from "@nestjs/common";
+import * as request from "supertest";
+import { AppModule } from "../../src/app.module";
+
+describe("YourFeature E2E", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("/your-endpoint (GET)", () => {
+    return request(app.getHttpServer()).get("/your-endpoint").expect(200);
+  });
+});
+```
+
 ## 📚 API Dokümantasyonu
 
 ### Eğitimci Dashboard API

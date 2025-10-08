@@ -13,13 +13,9 @@ import {
 
 interface LoginScreenProps {
   onLogin: (userType: "veli" | "egitimci", userId: string) => void;
-  onNavigateToRegister: () => void;
 }
 
-export default function LoginScreen({
-  onLogin,
-  onNavigateToRegister,
-}: LoginScreenProps) {
+export default function LoginScreen({ onLogin }: LoginScreenProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [userType, setUserType] = useState<"parent" | "teacher">("parent");
@@ -147,17 +143,6 @@ export default function LoginScreen({
           <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
             <Text style={styles.loginButtonText}>Giriş Yap</Text>
           </TouchableOpacity>
-
-          {userType === "parent" && (
-            <TouchableOpacity
-              style={styles.registerButton}
-              onPress={onNavigateToRegister}
-            >
-              <Text style={styles.registerButtonText}>
-                Üye değilseniz üye olun
-              </Text>
-            </TouchableOpacity>
-          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

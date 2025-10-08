@@ -110,6 +110,30 @@ export class EgitimciService {
     return egitimci;
   }
 
+  async findByEmail(email: string) {
+    const egitimci = await this.prisma.egitimci.findUnique({
+      where: { email },
+      include: {
+        SinifAtama: {
+          include: {
+            Sinif: true,
+          },
+        },
+        OgrenciAtama: {
+          include: {
+            Ogrenci: true,
+          },
+        },
+      },
+    });
+
+    if (!egitimci) {
+      throw new NotFoundException('Bu email adresi ile kayıtlı eğitimci bulunamadı');
+    }
+
+    return egitimci;
+  }
+
   async update(id: string, updateData: Partial<CreateEgitimciDto>) {
     const egitimci = await this.findOne(id);
     

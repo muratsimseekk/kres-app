@@ -1,286 +1,234 @@
-import React, { useState, useRef } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  Alert,
-  Image,
-} from "react-native";
-import DashboardScreen from "./src/screens/DashboardScreen";
-import LoginScreen from "./src/screens/LoginScreen";
-import RegisterScreen from "./src/screens/RegisterScreen";
-import EgitimciDashboardScreen from "./src/screens/EgitimciDashboardScreen";
-import VeliDashboardScreen from "./src/screens/VeliDashboardScreen";
+import React, { useState } from "react";
+import { View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { OnboardingContainer } from "./src/screens/onboarding";
+import { NewLoginScreen } from "./src/screens/auth";
+import { ParentDashboard, TeacherDashboard } from "./src/screens/dashboard";
 
-const { width } = Dimensions.get("window");
+type AppScreen = "onboarding" | "login" | "dashboard";
+type UserRole = "parent" | "teacher" | null;
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [showDashboard, setShowDashboard] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
-  const [showRegister, setShowRegister] = useState(false);
-  const [userType, setUserType] = useState<"veli" | "egitimci" | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const [currentScreen, setCurrentScreen] = useState<AppScreen>("onboarding");
+  const [userRole, setUserRole] = useState<UserRole>(null);
+  const [user, setUser] = useState<any>(null);
 
-  const pages = [
-    {
-      id: "1",
-      title: "🎓 Hoş Geldiniz",
-      subtitle: "Kres App Eğitim Yönetim Sistemi",
-      description: "Öğrenci, veli ve öğretmenler için kapsamlı bir platform.",
-      icon: "📚",
-      colors: ["#6200ea", "#8800ff"],
-    },
-    {
-      id: "2",
-      title: "💬 Gerçek Zamanlı İletişim",
-      subtitle: "Anlık Mesajlaşma ve Duyurular",
-      description: "Veli ve öğretmenler arasında kolay ve hızlı iletişim.",
-      icon: "🗣️",
-      colors: ["#007bff", "#00aaff"],
-      image: require("./assets/gercek_zamanli_iletisim.png"),
-    },
-    {
-      id: "3",
-      title: "📊 Akademik Takip ve Raporlama",
-      subtitle: "Öğrenci Gelişimini Yakından Takip Edin",
-      description:
-        "Detaylı raporlar ve performans analizleri ile her şey kontrol altında.",
-      icon: "📈",
-      colors: ["#28a745", "#33cc33"],
-      image: require("./assets/akademik_raporlama.png"),
-    },
-  ];
-
-  const handleScroll = (event: any) => {
-    const contentOffsetX = event.nativeEvent.contentOffset.x;
-    const page = Math.round(contentOffsetX / width);
-    setCurrentPage(page);
+  // Onboarding tamamlandığında
+  const handleOnboardingComplete = (role: "parent" | "teacher") => {
+    setUserRole(role);
+    setCurrentScreen("login");
   };
 
-  const scrollToPage = (pageIndex: number) => {
-    if (scrollViewRef.current) {
-      scrollViewRef.current.scrollTo({ x: pageIndex * width, animated: true });
+  // Login başarılı olduğunda
+  const handleLogin = async (
+    email: string,
+    password: string,
+    role: "parent" | "teacher"
+  ) => {
+    try {
+      console.log("Login:", { email, password, role });
+
+      if (role === "parent") {
+        // Veli girişi - API'den veli bilgilerini çek
+        const response = await fetch(
+          `http://localhost:3000/veli/email/${email}`
+        );
+        if (!response.ok) {
+          throw new Error("Veli bulunamadı");
+        }
+        const veliData = await response.json();
+
+        // Veli-öğrenci ilişkisini kontrol et
+        if (!veliData.VeliBag || !veliData.VeliBag.Ogrenci) {
+          throw new Error("Bu veliye bağlı öğrenci bulunamadı");
+        }
+
+        const ogrenci = veliData.VeliBag.Ogrenci;
+
+        setUser({
+          name: `${ogrenci.ad} ${ogrenci.soyad}`, // Öğrencinin adı
+          email: veliData.email,
+          role: "parent",
+          avatar: undefined,
+          veliId: veliData.id,
+          ogrenciId: ogrenci.id,
+          ogrenciAdi: `${ogrenci.ad} ${ogrenci.soyad}`,
+          sinifAdi: ogrenci.Sinif?.ad || "Bilinmiyor",
+        });
+      } else {
+        // Eğitimci girişi - API'den eğitimci bilgilerini çek
+        const response = await fetch(
+          `http://localhost:3000/egitimci/email/${email}`
+        );
+        if (!response.ok) {
+          throw new Error("Eğitimci bulunamadı");
+        }
+        const egitimciData = await response.json();
+
+        setUser({
+          name: `${egitimciData.ad} ${egitimciData.soyad}`,
+          email: egitimciData.email,
+          role: "teacher",
+          avatar: undefined,
+          title: egitimciData.SinifAtama?.[0]?.Sinif?.ad
+            ? `${egitimciData.SinifAtama[0].Sinif.ad} Sınıfı Öğretmeni`
+            : "Öğretmen",
+          egitimciId: egitimciData.id,
+        });
+      }
+
+      setUserRole(role);
+      setCurrentScreen("dashboard");
+    } catch (error) {
+      console.error("Login error:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Bilinmeyen hata";
+      alert(`Giriş hatası: ${errorMessage}`);
     }
   };
 
-  const handleNext = () => {
-    if (currentPage < pages.length - 1) {
-      scrollToPage(currentPage + 1);
-    } else {
-      // Onboarding bitti, giriş ekranına geç
-      setShowLogin(true);
-    }
-  };
-
-  const handlePrevious = () => {
-    if (currentPage > 0) {
-      scrollToPage(currentPage - 1);
-    }
-  };
-
-  const handleLeftTap = () => {
-    handlePrevious();
-  };
-
-  const handleRightTap = () => {
-    handleNext();
-  };
-
-  const handleLogin = (type: "veli" | "egitimci", id: string) => {
-    setUserType(type);
-    setUserId(id);
-    setShowLogin(false);
-    setShowDashboard(true);
-  };
-
+  // Logout
   const handleLogout = () => {
-    setUserType(null);
-    setUserId(null);
-    setShowDashboard(false);
-    setShowLogin(true);
+    setUser(null);
+    setUserRole(null);
+    setCurrentScreen("onboarding");
   };
 
-  const handleNavigateToRegister = () => {
-    setShowLogin(false);
-    setShowRegister(true);
-  };
-
-  const handleRegister = () => {
-    setShowRegister(false);
-    setShowDashboard(true);
-  };
-
+  // Navigation handlers
   const handleNavigateToLogin = () => {
-    setShowRegister(false);
-    setShowLogin(true);
+    setCurrentScreen("login");
   };
 
-  // Dashboard gösteriliyorsa kullanıcı tipine göre dashboard'ı render et
-  if (showDashboard) {
-    if (userType === "egitimci" && userId) {
-      return (
-        <EgitimciDashboardScreen egitimciId={userId} onLogout={handleLogout} />
+  const handleForgotPassword = () => {
+    console.log("Forgot password");
+    // TODO: Implement forgot password flow
+  };
+
+  // Veli dashboard verilerini API'den çek
+  const fetchParentData = async (veliId: string) => {
+    try {
+      const response = await fetch(
+        `http://localhost:3000/veli/dashboard/summary/${veliId}`
       );
-    } else if (userType === "veli" && userId) {
-      return <VeliDashboardScreen veliId={userId} onLogout={handleLogout} />;
-    } else {
-      return <DashboardScreen />;
+      if (!response.ok) {
+        throw new Error("Veli dashboard verileri alınamadı");
+      }
+      return await response.json();
+    } catch (error) {
+      console.error("Parent data fetch error:", error);
+      // Fallback mock data
+      return {
+        veli: { ad: "Veli", soyad: "Adı" },
+        ogrenci: {
+          ad: "Öğrenci",
+          soyad: "Adı",
+          sinif: { ad: "Papatya Sınıfı" },
+        },
+        ogretmenler: [{ ad: "Öğretmen", soyad: "Adı" }],
+        sonRaporlar: [],
+      };
     }
-  }
+  };
 
-  // Giriş ekranı gösteriliyorsa giriş ekranını render et
-  if (showLogin) {
-    return (
-      <LoginScreen
-        onLogin={handleLogin}
-        onNavigateToRegister={handleNavigateToRegister}
-      />
-    );
-  }
+  const mockTeacherData = {
+    classes: [
+      { id: "1", name: "Papatya", studentCount: 15, capacity: 20 },
+      { id: "2", name: "Lale", studentCount: 18, capacity: 20 },
+    ],
+    students: [
+      {
+        id: "1",
+        name: "Ayşe Yılmaz",
+        class: "Papatya",
+        attendance: 95,
+        behavior: "excellent" as const,
+        parentName: "Ahmet Yılmaz",
+        lastNote: "Bugün çok aktifti",
+      },
+      {
+        id: "2",
+        name: "Mehmet Demir",
+        class: "Papatya",
+        attendance: 88,
+        behavior: "good" as const,
+        parentName: "Fatma Demir",
+      },
+      {
+        id: "3",
+        name: "Zeynep Kaya",
+        class: "Papatya",
+        attendance: 92,
+        behavior: "excellent" as const,
+        parentName: "Ali Kaya",
+      },
+    ],
+    stats: {
+      totalStudents: 15,
+      presentToday: 14,
+      pendingNotes: 3,
+      unreadMessages: 5,
+    },
+  };
 
-  // Kayıt ekranı gösteriliyorsa kayıt ekranını render et
-  if (showRegister) {
-    return (
-      <RegisterScreen
-        onRegister={handleRegister}
-        onNavigateToLogin={handleNavigateToLogin}
-      />
-    );
-  }
-
+  // Render screens based on current state
   return (
-    <View style={styles.container}>
-      <ScrollView
-        ref={scrollViewRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        style={styles.scrollView}
-      >
-        {pages.map((page, index) => (
-          <View
-            key={page.id}
-            style={[styles.page, { backgroundColor: page.colors[0] }]}
-          >
-            {page.image ? (
-              <Image
-                source={page.image}
-                style={styles.fullScreenImage}
-                resizeMode="contain"
-              />
-            ) : (
-              <Text style={styles.icon}>{page.icon}</Text>
-            )}
-          </View>
-        ))}
-      </ScrollView>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        {currentScreen === "onboarding" && (
+          <OnboardingContainer onComplete={handleOnboardingComplete} />
+        )}
 
-      <View style={styles.pagination}>
-        {pages.map((_, index) => (
-          <View
-            key={index}
-            style={[
-              styles.dot,
-              { backgroundColor: index === currentPage ? "#6200ea" : "#ccc" },
-            ]}
+        {currentScreen === "login" && (
+          <NewLoginScreen
+            role={userRole || "parent"}
+            onLogin={handleLogin}
+            onForgotPassword={handleForgotPassword}
           />
-        ))}
-      </View>
+        )}
 
-      {/* Sol tarafta tıklama alanı - önceki sayfa */}
-      <TouchableOpacity style={styles.leftTapArea} onPress={handleLeftTap} />
+        {currentScreen === "dashboard" && user && userRole === "parent" && (
+          <ParentDashboard
+            user={user}
+            students={
+              user.ogrenciAdi
+                ? [
+                    {
+                      id: user.ogrenciId,
+                      name: user.ogrenciAdi,
+                      class: user.sinifAdi,
+                      attendance: 95,
+                      behavior: "excellent" as const,
+                    },
+                  ]
+                : []
+            }
+            recentNotes={[]} // API'den çekilecek
+            onNavigateToMessages={() => console.log("Navigate to messages")}
+            onNavigateToReports={() => console.log("Navigate to reports")}
+            onNavigateToCalendar={() => console.log("Navigate to calendar")}
+            onNavigateToSettings={handleLogout}
+            onSelectStudent={(id) => console.log("Selected student:", id)}
+            onViewAllNotes={() => console.log("View all notes")}
+          />
+        )}
 
-      {/* Sağ tarafta tıklama alanı - sonraki sayfa */}
-      <TouchableOpacity style={styles.rightTapArea} onPress={handleRightTap} />
-    </View>
+        {currentScreen === "dashboard" && user && userRole === "teacher" && (
+          <TeacherDashboard
+            user={user}
+            classes={mockTeacherData.classes}
+            students={mockTeacherData.students}
+            stats={mockTeacherData.stats}
+            onSendNote={(id) => console.log("Send note to:", id)}
+            onViewStudent={(id) => console.log("View student:", id)}
+            onNavigateToMessages={() => console.log("Navigate to messages")}
+            onNavigateToReports={() => console.log("Navigate to reports")}
+            onNavigateToAttendance={() => console.log("Navigate to attendance")}
+            onNavigateToSettings={handleLogout}
+            onSelectClass={(id) => console.log("Selected class:", id)}
+          />
+        )}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F5DC", // Bej renk
-  },
-  scrollView: {
-    flex: 1,
-  },
-  page: {
-    width: width,
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  fullScreenImage: {
-    width: width,
-    height: "100%",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    resizeMode: "contain",
-  },
-  icon: {
-    fontSize: 80,
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 36,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 10,
-    textAlign: "center",
-    fontFamily: "System", // Alan Sans için placeholder
-  },
-  subtitle: {
-    fontSize: 20,
-    color: "#eee",
-    marginBottom: 20,
-    textAlign: "center",
-    fontFamily: "System", // Alan Sans için placeholder
-  },
-  description: {
-    fontSize: 16,
-    color: "#ddd",
-    textAlign: "center",
-    marginHorizontal: 20,
-    fontFamily: "System", // Alan Sans için placeholder
-  },
-  pagination: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: 10,
-    position: "absolute",
-    bottom: 40,
-    width: "100%",
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginHorizontal: 5,
-  },
-  leftTapArea: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: width / 2, // Ekranın sol yarısı
-    // backgroundColor: 'rgba(255,0,0,0.1)', // Debug için
-  },
-  rightTapArea: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: width / 2, // Ekranın sağ yarısı
-    // backgroundColor: 'rgba(0,255,0,0.1)', // Debug için
-  },
-});

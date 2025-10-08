@@ -112,6 +112,29 @@ export class VeliService {
     return veli;
   }
 
+  async findByEmail(email: string) {
+    const veli = await this.prisma.veli.findUnique({
+      where: { email },
+      include: {
+        VeliBag: {
+          include: {
+            Ogrenci: {
+              include: {
+                Sinif: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!veli) {
+      throw new NotFoundException('Bu email adresi ile kayıtlı veli bulunamadı');
+    }
+
+    return veli;
+  }
+
   async update(id: string, updateData: Partial<CreateVeliDto>) {
     const veli = await this.findOne(id);
     
